@@ -1,0 +1,32 @@
+# Kurulum:  docker compose up --build
+# Uygulama: http://localhost:8000   API dokümantasyonu: http://localhost:8000/docs
+# E-posta (Mailpit): http://localhost:8025
+services:
+  uygulama:
+    build: .
+    image: acil-triyaj:1.0.0
+    container_name: acil-triyaj
+    ports:
+      - "8000:8000"
+    environment:
+      SMTP_SUNUCU: mailpit
+      SMTP_PORT: "1025"
+      SURE_KONTROL_ARALIGI_SN: "30"
+      # Gerçek bir kurulumda mutlaka değiştirin:
+      JWT_GIZLI_ANAHTAR: "grup14-acil-triyaj-demo-anahtari"
+    volumes:
+      - veri:/veri
+    depends_on:
+      - mailpit
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: acil-triyaj-mailpit
+    ports:
+      - "8025:8025"   # web arayüzü
+      - "1025:1025"   # SMTP
+    restart: unless-stopped
+
+volumes:
+  veri:

@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Veritabanı ve yedekler (yerel)
+backend/veri/
+
+# Node / Vite
+node_modules/
+frontend/dist/
+
+# İşletim sistemi
+.DS_Store
+Thumbs.db
