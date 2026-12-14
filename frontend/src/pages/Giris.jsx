@@ -1,4 +1,4 @@
-import { Alert, Box, Button, Paper, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Link, Paper, TextField, Typography } from "@mui/material";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { rolAnaSayfasi, useOturum } from "../oturum";
@@ -88,7 +88,12 @@ export default function Giris() {
             {gonderiliyor ? "Giriş yapılıyor…" : "Giriş yap"}
           </Button>
         </Box>
-        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 3, textAlign: "center" }}>
+        <Typography variant="body2" sx={{ mt: 2.5, textAlign: "center" }}>
+          <Link href="/kilavuz" target="_blank" rel="noopener">
+            Kullanım kılavuzunu aç (PDF)
+          </Link>
+        </Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2, textAlign: "center" }}>
           BMB4009 · Grup 14 · v{SURUM} · Kurallar sadeleştirilmiştir, gerçek klinik kullanım için değildir.
         </Typography>
       </Paper>

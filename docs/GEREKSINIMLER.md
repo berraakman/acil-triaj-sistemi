@@ -139,6 +139,7 @@ Yeniden triyajda önceki bulgular **silinmez**; her değerlendirme hastanın vit
 | **G-36** | Kurulabilirlik | Sistem `docker compose up --build` tek komutuyla kurulur. Docker olmadan kurulum adımları README'de yer alır. | Operasyonel kabul testi |
 | **G-37** | Bakım yapılabilirlik | Triyaj kuralları tek bir dosyada (`backend/app/kurallar.py`) saf fonksiyonlar olarak tutulur ve birim testleriyle sınanır. | Kod incelemesi, `pytest` |
 | **G-38** | API | API dokümantasyonu `/docs` adresinde (Swagger) sunulur. Hata yanıtları `{"detail": "..."}` biçimindedir; doğrulama hatalarında ayrıca `hatalar` listesi bulunur. | API testi |
+| **G-39** | Yardım | Kullanıcı kılavuzu uygulamanın içinden açılabilir: üst menüdeki ve giriş ekranındaki **Kullanım Kılavuzu** bağlantısı, kılavuzu (PDF) yeni sekmede açar. Kılavuz `/kilavuz` adresinden oturum gerektirmeden sunulur. | Kullanılabilirlik testi |
 
 ---
 

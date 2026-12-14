@@ -11,13 +11,15 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     VERI_DIZINI=/veri \
-    ARAYUZ_DIZINI=/uygulama/arayuz
+    ARAYUZ_DIZINI=/uygulama/arayuz \
+    KILAVUZ_DOSYASI=/uygulama/kilavuz.pdf
 WORKDIR /uygulama
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/app ./app
 COPY backend/scripts ./scripts
 COPY --from=arayuz /arayuz/dist ./arayuz
+COPY ["docs/kullanıcıkılavuzu.pdf", "./kilavuz.pdf"]
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/saglik', timeout=4)"

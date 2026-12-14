@@ -1,4 +1,5 @@
 import LogoutIcon from "@mui/icons-material/Logout";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { AppBar, Box, Button, Chip, IconButton, Toolbar, Tooltip, Typography } from "@mui/material";
 import { NavLink } from "react-router-dom";
 import { useOturum } from "../oturum";
@@ -46,6 +47,19 @@ export default function UstBar() {
             </Button>
           ))}
         </Box>
+        <Button
+          color="inherit"
+          href="/kilavuz"
+          target="_blank"
+          rel="noopener"
+          startIcon={<MenuBookIcon />}
+          sx={{ opacity: 0.85 }}
+          aria-label="Kullanım kılavuzunu yeni sekmede aç"
+        >
+          <Box component="span" sx={{ display: { xs: "none", md: "inline" } }}>
+            Kullanım Kılavuzu
+          </Box>
+        </Button>
         {kullanici && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <Typography variant="body2" sx={{ display: { xs: "none", sm: "block" } }}>

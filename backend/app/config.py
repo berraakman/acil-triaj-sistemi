@@ -14,6 +14,11 @@ VERI_DIZINI = Path(os.getenv("VERI_DIZINI", str(BACKEND_DIZINI / "veri")))
 VERITABANI_DOSYASI = VERI_DIZINI / "acil_triyaj.db"
 YEDEK_DIZINI = Path(os.getenv("YEDEK_DIZINI", str(VERI_DIZINI / "yedekler")))
 
+# Uygulama içinden açılan kullanıcı kılavuzu (PDF)
+KILAVUZ_DOSYASI = Path(
+    os.getenv("KILAVUZ_DOSYASI", str(BACKEND_DIZINI.parent / "docs" / "kullanıcıkılavuzu.pdf"))
+)
+
 # Kimlik doğrulama
 def _jwt_anahtari() -> str:
     """Ortam değişkeni verilmemişse ilk açılışta rastgele bir anahtar üretip veri klasöründe saklar.

@@ -509,3 +509,12 @@ def test_suresi_asip_ayrilan_hasta_istatistikte_sayilir(istemci, yonetici, hemsi
 
 def test_api_kok_adresi_404(istemci):
     assert istemci.get("/api").status_code == 404
+
+
+def test_kullanici_kilavuzu_uygulama_icinden_acilir(istemci):
+    """G-39: Kılavuz oturum gerektirmeden, tarayıcıda açılacak biçimde (inline) PDF olarak döner."""
+    yanit = istemci.get("/kilavuz")
+    assert yanit.status_code == 200
+    assert yanit.headers["content-type"] == "application/pdf"
+    assert yanit.headers["content-disposition"].startswith("inline")
+    assert yanit.content[:4] == b"%PDF"

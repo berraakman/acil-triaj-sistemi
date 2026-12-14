@@ -1,6 +1,6 @@
 # Kısa Kullanım Açıklaması
 
-Bu belge, bir hastanın acile gelişinden taburcu edilmesine kadar sistemin nasıl kullanıldığını adım adım gösterir. Bütün ekranları, pencereleri, sistem mesajlarını ve sık sorulan soruları içeren ayrıntılı anlatım için **[Kullanıcı Kılavuzu (PDF)](kullanıcıkılavuzu.pdf)** belgesine bakınız. Kurulum için bkz. [README](../README.md); kurallar için bkz. [Gereksinimler](GEREKSINIMLER.md).
+Bu belge, bir hastanın acile gelişinden taburcu edilmesine kadar sistemin nasıl kullanıldığını adım adım gösterir. Bütün ekranları, pencereleri, sistem mesajlarını ve sık sorulan soruları içeren ayrıntılı anlatım için **[Kullanıcı Kılavuzu (PDF)](kullanıcıkılavuzu.pdf)** belgesine bakınız. Kılavuz, uygulamanın üst menüsündeki ve giriş ekranındaki **Kullanım Kılavuzu** bağlantısıyla doğrudan uygulamanın içinden de açılabilir. Kurulum için bkz. [README](../README.md); kurallar için bkz. [Gereksinimler](GEREKSINIMLER.md).
 
 > Bütün hasta bilgileri sentetiktir. Triyaj kuralları ders projesi için sadeleştirilmiştir.
 

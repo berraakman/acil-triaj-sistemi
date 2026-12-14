@@ -10,7 +10,7 @@
 ![MUI](https://img.shields.io/badge/MUI-9-007FFF?logo=mui&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-161%20ge%C3%A7ti-2e7d32)
+![Testler](https://img.shields.io/badge/testler-162%20ge%C3%A7ti-2e7d32)
 ![Kapsam](https://img.shields.io/badge/kapsam-%2594-2e7d32)
 
 BMB4009 Yazılım Kalitesi ve Sınaması · Grup 14 · Sürüm 1.0.0
@@ -152,6 +152,7 @@ docker compose up -d --build
 |---|---|
 | **http://localhost:8000** | Uygulama |
 | **http://localhost:8000/docs** | API dokümantasyonu (Swagger) |
+| **http://localhost:8000/kilavuz** | Kullanıcı kılavuzu (PDF) |
 | **http://localhost:8025** | Mailpit: süre aşımı e-postalarının düştüğü sahte e-posta kutusu |
 
 ```bash
@@ -228,14 +229,14 @@ Veri modeli, bütün API uç noktaları ve hata kodları: **[docs/MIMARI.md](doc
 
 ```bash
 cd backend
-pytest                                       # 161 test
+pytest                                       # 162 test
 pytest --cov=app --cov-report=term-missing   # kapsam raporu
 ```
 
 | | Test | Teknik |
 |---|:---:|---|
 | `test_kurallar.py` | 102 | Sınır değer analizi, eşdeğer bölümlendirme, karar tablosu, **35 hücrelik durum geçiş tablosunun tamamı** |
-| `test_api.py` | 59 | Yetkilendirme, uçtan uca akış, **gerçekten paralel** eşzamanlılık testleri, e-posta servisi çökünce dayanıklılık, güvenlik |
+| `test_api.py` | 60 | Yetkilendirme, uçtan uca akış, **gerçekten paralel** eşzamanlılık testleri, e-posta servisi çökünce dayanıklılık, güvenlik |
 
 `kurallar.py` için kapsam **%100**, toplam kapsam **%94**. Ayrıntılar ve ölçülen performans sonuçları: **[docs/TESTLER.md](docs/TESTLER.md)**
 
@@ -274,10 +275,10 @@ docker compose start uygulama
 
 | Belge | İçerik |
 |---|---|
-| 📄 [Gereksinimler](docs/GEREKSINIMLER.md) | 38 numaralı gereksinim (G-01 … G-38), karar ve durum geçiş tabloları, kapsam dışı maddeler |
+| 📄 [Gereksinimler](docs/GEREKSINIMLER.md) | 39 numaralı gereksinim (G-01 … G-39), karar ve durum geçiş tabloları, kapsam dışı maddeler |
 | 🏗️ [Mimari ve API](docs/MIMARI.md) | Katmanlar, veri modeli, bütün uç noktalar, hata kodları |
 | 🧪 [Testler](docs/TESTLER.md) | Test teknikleri, gereksinim eşlemesi, performans ölçümleri |
-| 📘 [Kullanıcı kılavuzu (PDF)](docs/kullanıcıkılavuzu.pdf) | Hemşire, doktor ve yönetici için uygulamanın adım adım kullanımı, sistem mesajları, sık sorulan sorular |
+| 📘 [Kullanıcı kılavuzu (PDF)](docs/kullanıcıkılavuzu.pdf) | Hemşire, doktor ve yönetici için uygulamanın adım adım kullanımı, sistem mesajları, sık sorulan sorular. **Uygulamanın içinden de açılır:** üst menüdeki veya giriş ekranındaki *Kullanım Kılavuzu* bağlantısı (http://localhost:8000/kilavuz) |
 | 📖 [Kullanım](docs/KULLANIM.md) | Ekran görüntüleriyle kısa kullanım açıklaması |
 | 🍎 [macOS kılavuzu (PDF)](docs/kullanımkılavuzu_mac.pdf) | Docker Desktop kurulumundan başlayarak adım adım kurulum ve kullanım |
 | 🪟 [Windows kılavuzu (PDF)](docs/kullanımkılavuzu_windows.pdf) | Docker Desktop + WSL 2 kurulumu, kullanım, sorun giderme |
@@ -297,7 +298,7 @@ acil-triaj-sistemi/
 │   │   ├── main.py            # FastAPI uygulaması
 │   │   └── routers/           # API uç noktaları
 │   ├── scripts/               # örnek veri, ani yük, yedekleme
-│   └── tests/                 # 161 pytest testi
+│   └── tests/                 # 162 pytest testi
 ├── frontend/src/
 │   ├── pages/                 # Giris, Hemsire, Doktor, Pano, Yonetici
 │   └── components/            # RenkEtiketi, HastaKarti, VitalForm, TriyajOnizleme
@@ -328,6 +329,6 @@ Gerçek hasta verisi, hastane bilgi sistemi entegrasyonu, ilaç ve tetkik süre�
 | | |
 |---|---|
 | Berra Akman | [@berraakman](https://github.com/berraakman) |
-| Dilara Cömert | |
-| Beyzanur Postlu | |
-| Sudem Kırmız | |
+| Dilara Cömert | [@dilaracomert](https://github.com/dilaracomert) |
+| Beyzanur Postlu | [@beyzapo](https://github.com/beyzapo) |
+| Sudem Kırmız | [@sudemkirmiz](https://github.com/sudemkirmiz) |

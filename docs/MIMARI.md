@@ -128,6 +128,7 @@ Bütün uç noktalar `http://localhost:8000/docs` adresinde (Swagger) denenebili
 | `POST` | `/api/auth/giris` | 🔓 | Giriş; `erisim_tokeni` döner | G-01 |
 | `GET` | `/api/auth/ben` | Herkes | Oturumdaki kullanıcı | G-02 |
 | `GET` | `/api/saglik` | 🔓 | Sağlık kontrolü ve sürüm | — |
+| `GET` | `/kilavuz` | 🔓 | Kullanıcı kılavuzu (PDF, tarayıcıda açılır) | G-39 |
 | `POST` | `/api/triyaj/onizleme` | Hemşire | Kaydetmeden renk hesaplar | G-05 … G-13 |
 | `POST` | `/api/hastalar` | Hemşire | Yeni hasta kaydı | G-04 |
 | `GET` | `/api/hastalar?durum=&limit=` | Herkes | Hasta listesi | — |

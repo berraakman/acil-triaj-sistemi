@@ -164,6 +164,19 @@ def saglik():
     return {"durum": "calisiyor", "surum": config.SURUM, "zaman": _utc_metin(simdi())}
 
 
+@app.get("/kilavuz", tags=["Sistem"], summary="Kullanıcı kılavuzu (PDF, G-39)")
+def kilavuz():
+    """G-39: Kullanıcı kılavuzu uygulamanın içinden, oturum gerektirmeden açılır."""
+    if not config.KILAVUZ_DOSYASI.is_file():
+        raise StarletteHTTPException(status_code=404, detail="Kullanıcı kılavuzu bulunamadı.")
+    return FileResponse(
+        config.KILAVUZ_DOSYASI,
+        media_type="application/pdf",
+        filename="Acil-Triyaj-Kullanici-Kilavuzu.pdf",
+        content_disposition_type="inline",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Derlenmiş React arayüzü (varsa) aynı adresten sunulur
 # ---------------------------------------------------------------------------

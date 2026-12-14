@@ -7,6 +7,6 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1000 },
   server: {
     port: 5173,
-    proxy: { "/api": "http://localhost:8000" },
+    proxy: { "/api": "http://localhost:8000", "/kilavuz": "http://localhost:8000" },
   },
 });

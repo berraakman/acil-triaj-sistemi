@@ -1,11 +1,11 @@
 # Kendi Testlerimiz
 
-Projede **161 otomatik test** vardır. Hepsi geçer; satır kapsamı **%94**, triyaj kurallarının bulunduğu `kurallar.py` dosyasında **%100**'dür.
+Projede **162 otomatik test** vardır. Hepsi geçer; satır kapsamı **%94**, triyaj kurallarının bulunduğu `kurallar.py` dosyasında **%100**'dür.
 
 | Dosya | Test sayısı | Seviye | İçerik |
 |---|---|---|---|
 | `backend/tests/test_kurallar.py` | 102 | Bileşen (birim) testi | `kurallar.py` içindeki saf fonksiyonlar |
-| `backend/tests/test_api.py` | 59 | Bileşen entegrasyon / API testi | API + servis + veritabanı birlikte |
+| `backend/tests/test_api.py` | 60 | Bileşen entegrasyon / API testi | API + servis + veritabanı birlikte |
 
 ## Çalıştırma
 
@@ -86,6 +86,7 @@ Proje önerisindeki çözümlü örneklerin hepsi test edilir: Hasta A (55 yaş,
 | Yönetim | aynı kullanıcı adı 409, zayıf şifre 422, geçersiz karakterli kullanıcı adı (satır sonu, boşluk, büyük harf) 422, **Türkçe harfli 64 karakterlik şifreyle kullanıcı ekleme ve giriş**, kendini pasifleştirme 409, aktif hastası olan doktoru pasifleştirme 409, işlem geçmişi kaydı | G-25, G-27 |
 | Toplu kaza ve istatistik | 30 hasta eklenir, sıra renge göre doğru, istatistikler tutarlı; 51 reddedilir; süresini aşıp ayrılan hasta süre aşımı sayısına dahil | G-26, G-29 |
 | Güvenlik ve hata yönetimi | bozuk `sub` alanlı token 401, başka anahtarla imzalanmış token 401, beklenmeyen hata Türkçe JSON 500 (iç ayrıntı yok), `/api` 404 | G-02, G-31, G-38 |
+| Kullanıcı kılavuzu | `/kilavuz` oturumsuz açılır, tarayıcıda gösterilecek biçimde (inline) PDF döner | G-39 |
 
 ---
 
