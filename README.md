@@ -166,7 +166,9 @@ docker compose down -v   # durdur ve bütün verileri sil
 
 ## 🧰 Docker olmadan kurulum
 
-**Gerekenler:** Python **3.11+**, Node.js **20.19+** veya **22.12+**
+**En kolay yol:** Proje klasöründeki **`baslat.command`** (macOS) veya **`baslat.bat`** (Windows) dosyasına çift tıklayın. Yalnızca **Python 3.11+** gerekir: betik sanal ortamı kurar, hazır derlenmiş arayüzü kullanır ve tarayıcıda **http://localhost:8000** adresini açar. Durdurmak için pencerede `Ctrl+C`. (macOS ilk açılışta uyarı verirse: dosyaya sağ tıklayıp **Aç**.)
+
+**Elle kurulum:** **Gerekenler:** Python **3.11+**, Node.js **20.19+** veya **22.12+**
 
 ```bash
 # 1) Arayüzü derle
@@ -303,6 +305,7 @@ acil-triaj-sistemi/
 │   ├── pages/                 # Giris, Hemsire, Doktor, Pano, Yonetici
 │   └── components/            # RenkEtiketi, HastaKarti, VitalForm, TriyajOnizleme
 ├── docs/                      # gereksinimler, mimari, testler, kılavuzlar, ekran görüntüleri
+├── baslat.command / baslat.bat   # Docker'sız tek tıkla başlatma
 ├── Dockerfile
 └── docker-compose.yml
 ```

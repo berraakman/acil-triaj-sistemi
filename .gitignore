@@ -11,7 +11,8 @@ backend/veri/
 
 # Node / Vite
 node_modules/
-frontend/dist/
+# frontend/dist bilerek takip edilir: Docker'sız başlatma betikleri (baslat.command / baslat.bat)
+# Node gerektirmeden hazır arayüzü kullanır. Arayüz değişince `npm run build` ile yenileyin.
 
 # İşletim sistemi
 .DS_Store
