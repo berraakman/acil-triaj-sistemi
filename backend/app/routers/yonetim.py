@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session, selectinload
 from .. import servisler
 from ..database import get_db
 from ..guvenlik import rol_gerekli, sifre_ozetle
-from ..models import YONETICI, Bildirim, Hasta, IslemKaydi, Kullanici
+from .. import kurallar
+from ..models import DOKTOR, YONETICI, Bildirim, Hasta, IslemKaydi, Kullanici
 from ..schemas import (
     BildirimYanit,
     IslemKaydiYanit,
@@ -61,6 +62,13 @@ def kullanici_guncelle(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Kullanıcı bulunamadı.")
     if hedef.id == ben.id and not veri.aktif:
         raise HTTPException(status.HTTP_409_CONFLICT, "Kendi hesabınızı pasifleştiremezsiniz.")
+    if not veri.aktif and hedef.rol == DOKTOR and db.scalar(
+        select(Hasta.id).where(Hasta.doktor_id == hedef.id, Hasta.durum == kurallar.MUAYENEDE)
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Muayenesi süren hastası olan doktor pasifleştirilemez. Önce muayene sonuçlandırılmalıdır.",
+        )
     hedef.aktif = veri.aktif
     servisler.islem_kaydet(
         db, ben.id, "kullanici_aktif" if veri.aktif else "kullanici_pasif", None, hedef.kullanici_adi

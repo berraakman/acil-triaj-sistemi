@@ -10,6 +10,7 @@ Kullanım (backend klasöründe):
 
 import argparse
 import json
+import math
 import random
 import statistics
 import threading
@@ -60,7 +61,7 @@ def calistir(adres: str, adet: int) -> None:
     print(f"{adet} hasta eş zamanlı gönderildi — toplam {toplam:.2f} sn")
     print(f"  Başarılı: {len(sureler)}   Hatalı: {len(hatalar)}")
     if sureler:
-        p95 = sureler[max(0, int(len(sureler) * 0.95) - 1)]
+        p95 = sureler[max(0, math.ceil(len(sureler) * 0.95) - 1)]
         print(f"  Hasta başına (kayıt + triyaj): ort {statistics.mean(sureler):.2f} sn, "
               f"%95'lik {p95:.2f} sn, en uzun {sureler[-1]:.2f} sn")
     for h in hatalar[:5]:

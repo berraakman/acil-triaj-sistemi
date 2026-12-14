@@ -29,7 +29,7 @@ import { useCallback, useState } from "react";
 import { api } from "../api";
 import { useOturum } from "../oturum";
 import { DURUM, ISLEMLER, RENKLER, RENK_SIRASI, ROLLER } from "../sabitler";
-import { tarihSaat, useYoklama } from "../yardimcilar";
+import { sayiyaCevir, tarihSaat, useYoklama } from "../yardimcilar";
 
 function Olcum({ baslik, deger, alt, renk }) {
   return (
@@ -63,8 +63,8 @@ function Ozet({ ist }) {
         />
         <Olcum
           baslik="Süre aşımı"
-          deger={ist.sure_asimi.gec_cagrilan + ist.sure_asimi.su_an_bekleyen}
-          alt={`Geç çağrılan ${ist.sure_asimi.gec_cagrilan} · şu an ${ist.sure_asimi.su_an_bekleyen}`}
+          deger={ist.sure_asimi.gec_cagrilan + ist.sure_asimi.su_an_bekleyen + ist.sure_asimi.ayrilan}
+          alt={`Geç çağrılan ${ist.sure_asimi.gec_cagrilan} · şu an ${ist.sure_asimi.su_an_bekleyen} · ayrılan ${ist.sure_asimi.ayrilan}`}
           renk="#d32f2f"
         />
         <Olcum
@@ -141,7 +141,10 @@ function Kullanicilar({ onBildirim }) {
   const yukle = useCallback(() => api.kullanicilar().then(setListe).catch((e) => setHata(e.message)), []);
   useYoklama(yukle, 30000);
 
+  const [ekleniyor, setEkleniyor] = useState(false);
   const ekle = async () => {
+    if (ekleniyor) return;
+    setEkleniyor(true);
     setHatalar({});
     setHata(null);
     try {
@@ -153,6 +156,8 @@ function Kullanicilar({ onBildirim }) {
     } catch (e) {
       setHatalar(e.alanHatalari ?? {});
       setHata(e.message);
+    } finally {
+      setEkleniyor(false);
     }
   };
 
@@ -182,7 +187,7 @@ function Kullanicilar({ onBildirim }) {
         </Alert>
       )}
       <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1 }}>
-        <Button variant="contained" startIcon={<PersonAddIcon />} onClick={() => { setAcik(true); setHata(null); }}>
+        <Button variant="contained" startIcon={<PersonAddIcon />} onClick={() => { setAcik(true); setHata(null); setHatalar({}); }}>
           Kullanıcı ekle
         </Button>
       </Box>
@@ -221,7 +226,7 @@ function Kullanicilar({ onBildirim }) {
       <Dialog open={acik} onClose={() => setAcik(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Yeni kullanıcı</DialogTitle>
         <DialogContent>
-          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, pt: 1 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, pt: 1 }}>
             <TextField label="Kullanıcı adı" required {...alan("kullanici_adi")} helperText={hatalar.kullanici_adi || "küçük harf, rakam, . _"} />
             <TextField label="Ad soyad" required {...alan("ad_soyad")} />
             <TextField select label="Rol" required {...alan("rol")}>
@@ -238,7 +243,7 @@ function Kullanicilar({ onBildirim }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAcik(false)}>Vazgeç</Button>
-          <Button variant="contained" onClick={ekle}>
+          <Button variant="contained" onClick={ekle} disabled={ekleniyor}>
             Ekle
           </Button>
         </DialogActions>
@@ -249,8 +254,21 @@ function Kullanicilar({ onBildirim }) {
 
 function IslemGecmisi() {
   const [liste, setListe] = useState([]);
-  useYoklama(() => api.islemGecmisi(200).then(setListe).catch(() => {}), 10000);
+  const [hata, setHata] = useState(null);
+  useYoklama(
+    () =>
+      api
+        .islemGecmisi(200)
+        .then((l) => {
+          setListe(l);
+          setHata(null);
+        })
+        .catch((e) => setHata(e.message)),
+    10000,
+  );
   return (
+    <>
+    {hata && <Alert severity="warning" sx={{ mb: 2 }}>İşlem geçmişi yüklenemedi: {hata}</Alert>}
     <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 560 }}>
       <Table size="small" stickyHeader>
         <TableHead>
@@ -275,13 +293,27 @@ function IslemGecmisi() {
         </TableBody>
       </Table>
     </TableContainer>
+    </>
   );
 }
 
 function Bildirimler() {
   const [liste, setListe] = useState([]);
-  useYoklama(() => api.bildirimler(100).then(setListe).catch(() => {}), 10000);
+  const [hata, setHata] = useState(null);
+  useYoklama(
+    () =>
+      api
+        .bildirimler(100)
+        .then((l) => {
+          setListe(l);
+          setHata(null);
+        })
+        .catch((e) => setHata(e.message)),
+    10000,
+  );
   return (
+    <>
+    {hata && <Alert severity="warning" sx={{ mb: 2 }}>E-posta uyarıları yüklenemedi: {hata}</Alert>}
     <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 560 }}>
       <Table size="small" stickyHeader>
         <TableHead>
@@ -290,12 +322,13 @@ function Bildirimler() {
             <TableCell>Konu</TableCell>
             <TableCell>Alıcı</TableCell>
             <TableCell>Durum</TableCell>
+            <TableCell>Hata nedeni</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {liste.length === 0 && (
             <TableRow>
-              <TableCell colSpan={4} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>
+              <TableCell colSpan={5} sx={{ color: "text.secondary", textAlign: "center", py: 3 }}>
                 Henüz süre aşımı uyarısı yok.
               </TableCell>
             </TableRow>
@@ -309,14 +342,16 @@ function Bildirimler() {
                 {b.durum === "gonderildi" ? (
                   <Chip size="small" color="success" label="Gönderildi" />
                 ) : (
-                  <Chip size="small" color="error" label="Gönderilemedi" title={b.hata ?? ""} />
+                  <Chip size="small" color="error" label="Gönderilemedi" />
                 )}
               </TableCell>
+              <TableCell sx={{ color: "text.secondary", fontSize: 13, wordBreak: "break-word" }}>{b.hata ?? "—"}</TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </TableContainer>
+    </>
   );
 }
 
@@ -328,18 +363,37 @@ export default function Yonetici() {
   const [kazaAdet, setKazaAdet] = useState("30");
   const [kazaHata, setKazaHata] = useState(null);
 
-  const istYukle = useCallback(() => api.istatistikler().then(setIst).catch(() => {}), []);
+  const [istHata, setIstHata] = useState(null);
+  const [kazaAdetHatasi, setKazaAdetHatasi] = useState(null);
+  const [kazaBasliyor, setKazaBasliyor] = useState(false);
+  const istYukle = useCallback(
+    () =>
+      api
+        .istatistikler()
+        .then((v) => {
+          setIst(v);
+          setIstHata(null);
+        })
+        .catch((e) => setIstHata(e.message)),
+    [],
+  );
   useYoklama(istYukle, 10000);
 
   const topluKaza = async () => {
+    if (kazaBasliyor) return;
+    setKazaBasliyor(true);
     setKazaHata(null);
+    setKazaAdetHatasi(null);
     try {
-      const s = await api.topluKaza(Number(kazaAdet));
+      const s = await api.topluKaza(sayiyaCevir(kazaAdet));
       setKazaAcik(false);
       setBildirim(`${s.eklenen} sentetik hasta acile eklendi. Panoya bakın.`);
       istYukle();
     } catch (e) {
       setKazaHata(e.message);
+      setKazaAdetHatasi(e.alanHatalari?.adet ?? null);
+    } finally {
+      setKazaBasliyor(false);
     }
   };
 
@@ -349,7 +403,7 @@ export default function Yonetici() {
         <Typography variant="h5" component="h1" sx={{ flexGrow: 1 }}>
           Yönetim
         </Typography>
-        <Button variant="outlined" color="error" startIcon={<WarningIcon />} onClick={() => setKazaAcik(true)}>
+        <Button variant="outlined" color="error" startIcon={<WarningIcon />} onClick={() => { setKazaAcik(true); setKazaHata(null); setKazaAdetHatasi(null); }}>
           Toplu kaza simülasyonu
         </Button>
       </Box>
@@ -359,6 +413,11 @@ export default function Yonetici() {
         <Tab label="İşlem geçmişi" />
         <Tab label="E-posta uyarıları" />
       </Tabs>
+      {istHata && sekme === 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          İstatistikler yüklenemedi: {istHata}
+        </Alert>
+      )}
       {sekme === 0 && <Ozet ist={ist} />}
       {sekme === 1 && <Kullanicilar onBildirim={setBildirim} />}
       {sekme === 2 && <IslemGecmisi />}
@@ -375,7 +434,8 @@ export default function Yonetici() {
             label="Hasta sayısı"
             value={kazaAdet}
             onChange={(e) => setKazaAdet(e.target.value)}
-            helperText="1–50"
+            error={Boolean(kazaAdetHatasi)}
+            helperText={kazaAdetHatasi || "1–50"}
             slotProps={{ htmlInput: { inputMode: "numeric" } }}
           />
           {kazaHata && (
@@ -386,7 +446,7 @@ export default function Yonetici() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setKazaAcik(false)}>Vazgeç</Button>
-          <Button variant="contained" color="error" onClick={topluKaza}>
+          <Button variant="contained" color="error" onClick={topluKaza} disabled={kazaBasliyor}>
             Başlat
           </Button>
         </DialogActions>

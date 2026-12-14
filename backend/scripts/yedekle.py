@@ -15,8 +15,13 @@ def yedekle() -> str:
         raise SystemExit(f"Veritabanı bulunamadı: {config.VERITABANI_DOSYASI}")
     config.YEDEK_DIZINI.mkdir(parents=True, exist_ok=True)
     hedef = config.YEDEK_DIZINI / f"acil_triyaj_{datetime.now():%Y%m%d_%H%M%S}.db"
-    with sqlite3.connect(config.VERITABANI_DOSYASI) as kaynak, sqlite3.connect(hedef) as yedek:
+    kaynak = sqlite3.connect(config.VERITABANI_DOSYASI)
+    yedek = sqlite3.connect(hedef)
+    try:
         kaynak.backup(yedek)  # SQLite'ın çevrim içi yedekleme API'si
+    finally:
+        yedek.close()
+        kaynak.close()
     return str(hedef)
 
 

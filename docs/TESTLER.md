@@ -1,11 +1,11 @@
 # Kendi Testlerimiz
 
-Projede **138 otomatik test** vardır. Hepsi geçer; satır kapsamı **%93**, triyaj kurallarının bulunduğu `kurallar.py` dosyasında **%100**'dür.
+Projede **161 otomatik test** vardır. Hepsi geçer; satır kapsamı **%94**, triyaj kurallarının bulunduğu `kurallar.py` dosyasında **%100**'dür.
 
 | Dosya | Test sayısı | Seviye | İçerik |
 |---|---|---|---|
 | `backend/tests/test_kurallar.py` | 102 | Bileşen (birim) testi | `kurallar.py` içindeki saf fonksiyonlar |
-| `backend/tests/test_api.py` | 36 | Bileşen entegrasyon / API testi | API + servis + veritabanı birlikte |
+| `backend/tests/test_api.py` | 59 | Bileşen entegrasyon / API testi | API + servis + veritabanı birlikte |
 
 ## Çalıştırma
 
@@ -78,13 +78,14 @@ Proje önerisindeki çözümlü örneklerin hepsi test edilir: Hasta A (55 yaş,
 | Yetkilendirme | doktor hasta kaydedemez, hemşire hasta çağıramaz, hemşire yönetime giremez (403) | G-03 |
 | Uçtan uca akış | kayıt → triyaj → çağır → sonuçlandır → doktorun aktif hastası boşalır | G-04, G-18 … G-20 |
 | Sıra | Yeşil, Sarı, Kırmızı sırasıyla gelen hastalar K → S → Y sırasıyla çağrılır | G-15 |
-| **Eşzamanlılık** | İki doktor aynı tek hastayı çağırır: biri alır, diğeri 404 alır | G-18 |
+| **Eşzamanlılık** (gerçek paralel istekler: iş parçacıkları + bariyer) | İki doktor aynı tek hastayı **aynı anda** çağırır → biri 200, diğeri 404. Aynı doktor iki sekmeden **aynı anda** çağırır → biri 200, diğeri 409, muayenede tek hasta. Eski durumla yapılan yeniden triyaj, muayenedeki hastayı geri alamaz (409) | G-17, G-18 |
 | İş kuralları | aktif muayene varken çağırma 409, başka doktorun hastası 403, triyajsız hasta çağrılamaz | G-18, G-19 |
 | Geçmiş | yeniden triyajda renk güncellenir, eski vital kaydı korunur | G-17 |
-| Giriş doğrulama | Türkçe mesajlar: aralık dışı, metin, iki ondalık, eksik alan | G-21 |
+| Giriş doğrulama | Türkçe mesajlar: aralık dışı, metin, iki ondalık, eksik alan, bozuk JSON; tam sayı alanlarında `true`, `"90"`, `90.5`, `null` reddedilir; ateş tam sayı (39) olarak girilebilir | G-21 |
 | **Dış servis** | Süre aşımında e-posta **bir kez** gönderilir; süre dolmadan gönderilmez; **e-posta servisi kapalıyken sistem çökmez**, bildirim "gonderilemedi" olur, uyarı panoda kalır | G-22 … G-24 |
-| Yönetim | aynı kullanıcı adı 409, zayıf şifre 422, kendini pasifleştirme 409, işlem geçmişi kaydı | G-25, G-27 |
-| Toplu kaza | 30 hasta eklenir, sıra renge göre doğru, istatistikler tutarlı; 51 reddedilir | G-26, G-29 |
+| Yönetim | aynı kullanıcı adı 409, zayıf şifre 422, geçersiz karakterli kullanıcı adı (satır sonu, boşluk, büyük harf) 422, **Türkçe harfli 64 karakterlik şifreyle kullanıcı ekleme ve giriş**, kendini pasifleştirme 409, aktif hastası olan doktoru pasifleştirme 409, işlem geçmişi kaydı | G-25, G-27 |
+| Toplu kaza ve istatistik | 30 hasta eklenir, sıra renge göre doğru, istatistikler tutarlı; 51 reddedilir; süresini aşıp ayrılan hasta süre aşımı sayısına dahil | G-26, G-29 |
+| Güvenlik ve hata yönetimi | bozuk `sub` alanlı token 401, başka anahtarla imzalanmış token 401, beklenmeyen hata Türkçe JSON 500 (iç ayrıntı yok), `/api` 404 | G-02, G-31, G-38 |
 
 ---
 

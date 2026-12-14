@@ -40,9 +40,15 @@ function Bilgi({ etiket, deger }) {
 }
 
 function AktifHasta({ hasta, onSonuclandi }) {
-  const [secilen, setSecilen] = useState(null);
+  const [secilen, setSecilenDurum] = useState(null);
   const [notu, setNotu] = useState("");
   const [hata, setHata] = useState(null);
+  const [notHatasi, setNotHatasi] = useState(null);
+  const setSecilen = (deger) => {
+    setSecilenDurum(deger);
+    setHata(null);
+    setNotHatasi(null);
+  };
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const r = RENKLER[hasta.renk];
 
@@ -55,6 +61,7 @@ function AktifHasta({ hasta, onSonuclandi }) {
       onSonuclandi(`${s.protokol_no} sonuçlandırıldı: ${SONUCLAR[secilen]}`);
     } catch (e) {
       setHata(e.message);
+      setNotHatasi(e.alanHatalari?.notu ?? null);
     } finally {
       setGonderiliyor(false);
     }
@@ -149,13 +156,14 @@ function AktifHasta({ hasta, onSonuclandi }) {
         <DialogContent>
           <TextField
             label="Not (isteğe bağlı)"
+            error={Boolean(notHatasi)}
             value={notu}
             onChange={(e) => setNotu(e.target.value)}
             multiline
             minRows={3}
             fullWidth
             sx={{ mt: 1 }}
-            helperText="En fazla 1000 karakter"
+            helperText={notHatasi || "En fazla 1000 karakter"}
           />
           {hata && (
             <Alert severity="error" sx={{ mt: 2 }}>
@@ -179,6 +187,7 @@ export default function Doktor() {
   const [sira, setSira] = useState(null);
   const [kayma, setKayma] = useState(0);
   const [hata, setHata] = useState(null);
+  const [baglantiHatasi, setBaglantiHatasi] = useState(null);
   const [bildirim, setBildirim] = useState(null);
   const [cagriliyor, setCagriliyor] = useState(false);
   const simdi = useSimdi(1000);
@@ -189,8 +198,9 @@ export default function Doktor() {
       setAktif(a);
       setSira(s);
       setKayma(new Date(s.sunucu_zamani).getTime() - Date.now());
+      setBaglantiHatasi(null);
     } catch (e) {
-      setHata(e.message);
+      setBaglantiHatasi(e.message);
     }
   }, []);
   useYoklama(yukle, 5000);
@@ -223,6 +233,11 @@ export default function Doktor() {
         </Alert>
       )}
 
+      {baglantiHatasi && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Ekran güncellenemedi: {baglantiHatasi}
+        </Alert>
+      )}
       {aktif === undefined && <CircularProgress />}
 
       {aktif && (

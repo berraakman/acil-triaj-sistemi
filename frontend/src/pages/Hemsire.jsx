@@ -70,6 +70,12 @@ function YeniHasta({ onKaydedildi }) {
     try {
       let kayit = kayitliHasta;
       if (!kayit) {
+        // Önce bulguları doğrula; hatalıysa kayıt hiç açılmaz (yarım kalmış kayıt oluşmaz).
+        await api.onizleme({
+          yas: sayiyaCevir(hasta.yas),
+          sikayet: hasta.sikayet,
+          bulgular: bulgulariHazirla(bulgular),
+        });
         kayit = await api.hastaKaydet({
           ad_soyad: hasta.ad_soyad,
           yas: sayiyaCevir(hasta.yas),
@@ -229,6 +235,8 @@ function Bekleyenler({ onBildirim }) {
   const [triyajHasta, setTriyajHasta] = useState(null);
   const [ayrilanHasta, setAyrilanHasta] = useState(null);
   const [hata, setHata] = useState(null);
+  const [baglantiHatasi, setBaglantiHatasi] = useState(null);
+  const [ayriliyor, setAyriliyor] = useState(false);
   const simdi = useSimdi(15000);
 
   const yukle = async () => {
@@ -236,19 +244,23 @@ function Bekleyenler({ onBildirim }) {
       const v = await api.sira();
       setKayma(new Date(v.sunucu_zamani).getTime() - Date.now());
       setVeri(v);
+      setBaglantiHatasi(null);
     } catch (e) {
-      setHata(e.message);
+      setBaglantiHatasi(e.message);
     }
   };
   useYoklama(yukle, 10000);
 
   const ayrildiOnayla = async () => {
+    if (ayriliyor) return;
+    setAyriliyor(true);
     try {
       const s = await api.ayrildi(ayrilanHasta.id);
       onBildirim(`${s.protokol_no} muayene olmadan ayrıldı olarak işaretlendi`);
     } catch (e) {
       setHata(e.message);
     }
+    setAyriliyor(false);
     setAyrilanHasta(null);
     yukle();
   };
@@ -257,6 +269,11 @@ function Bekleyenler({ onBildirim }) {
 
   return (
     <>
+      {baglantiHatasi && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Liste güncellenemedi: {baglantiHatasi}
+        </Alert>
+      )}
       {hata && (
         <Alert severity="error" sx={{ mb: 2 }} onClose={() => setHata(null)}>
           {hata}
@@ -343,7 +360,7 @@ function Bekleyenler({ onBildirim }) {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAyrilanHasta(null)}>Vazgeç</Button>
-          <Button color="error" variant="contained" onClick={ayrildiOnayla}>
+          <Button color="error" variant="contained" onClick={ayrildiOnayla} disabled={ayriliyor}>
             Evet, ayrıldı
           </Button>
         </DialogActions>

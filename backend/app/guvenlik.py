@@ -1,5 +1,7 @@
 """Şifre özetleme, JWT ve rol tabanlı yetkilendirme."""
 
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -15,13 +17,23 @@ from .models import ROL_ADI, Kullanici
 _bearer = HTTPBearer(auto_error=False)
 
 
+def _on_ozet(sifre: str) -> bytes:
+    """bcrypt yalnızca 72 bayta kadar şifre kabul eder; Türkçe harfler UTF-8'de 2 bayttır.
+    Bu yüzden şifre önce SHA-256 ile sabit uzunlukta (44 bayt) bir değere çevrilir."""
+    return base64.b64encode(hashlib.sha256(sifre.encode("utf-8")).digest())
+
+
 def sifre_ozetle(sifre: str) -> str:
-    return bcrypt.hashpw(sifre.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(_on_ozet(sifre), bcrypt.gensalt()).decode("utf-8")
 
 
 def sifre_dogru_mu(sifre: str, ozet: str) -> bool:
     try:
-        return bcrypt.checkpw(sifre.encode("utf-8"), ozet.encode("utf-8"))
+        if bcrypt.checkpw(_on_ozet(sifre), ozet.encode("utf-8")):
+            return True
+        # Geri uyumluluk: sürüm 1.0.0 ile doğrudan özetlenmiş eski kayıtlar
+        ham = sifre.encode("utf-8")
+        return len(ham) <= 72 and bcrypt.checkpw(ham, ozet.encode("utf-8"))
     except ValueError:
         return False
 
@@ -61,7 +73,11 @@ def aktif_kullanici(
     except jwt.PyJWTError:
         raise _yetkisiz("Oturum bilgisi geçersiz. Lütfen yeniden giriş yapın.")
 
-    kullanici = db.get(Kullanici, int(yuk.get("sub", 0)))
+    try:
+        kullanici_id = int(yuk.get("sub", 0))
+    except (TypeError, ValueError):
+        raise _yetkisiz("Oturum bilgisi geçersiz. Lütfen yeniden giriş yapın.")
+    kullanici = db.get(Kullanici, kullanici_id)
     if kullanici is None or not kullanici.aktif:
         raise _yetkisiz("Hesap bulunamadı veya pasif durumda.")
     return kullanici

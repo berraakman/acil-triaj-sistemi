@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from datetime import datetime, timezone
 
-from sqlalchemy import URL, create_engine, event
+from sqlalchemy import URL, create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from . import config
@@ -32,6 +32,17 @@ def _motor_olustur():
 
 motor = _motor_olustur()
 OturumFabrikasi = sessionmaker(bind=motor, autoflush=False, expire_on_commit=False)
+
+
+def ek_kurallari_uygula() -> None:
+    """G-18: Bir doktorun aynı anda yalnızca bir muayenedeki hastası olabilir (veritabanı düzeyinde)."""
+    with motor.begin() as baglanti:
+        baglanti.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_doktor_tek_muayene "
+                "ON hastalar(doktor_id) WHERE durum = 'muayenede'"
+            )
+        )
 
 
 def get_db() -> Iterator[Session]:

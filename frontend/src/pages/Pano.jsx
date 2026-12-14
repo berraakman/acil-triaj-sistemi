@@ -52,7 +52,7 @@ export default function Pano() {
         </Alert>
       )}
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "repeat(3, 1fr)" }, gap: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(3, minmax(0, 1fr))" }, gap: 2 }}>
         {RENK_SIRASI.map((renk) => {
           const liste = (veri?.bekleyenler ?? []).filter((h) => h.renk === renk);
           return (
@@ -68,7 +68,7 @@ export default function Pano() {
                 />
                 {RENKLER[renk].ad} ({RENKLER[renk].harf})
                 <Typography component="span" variant="caption" color="text.secondary" sx={{ ml: "auto" }}>
-                  en fazla {RENKLER[renk].azamiDk === 0 ? "hemen" : `${RENKLER[renk].azamiDk} dk`}
+                  {RENKLER[renk].azamiDk === 0 ? "hemen (0 dk)" : `en fazla ${RENKLER[renk].azamiDk} dk`}
                 </Typography>
               </Typography>
               <Stack spacing={1}>
@@ -86,7 +86,7 @@ export default function Pano() {
         })}
       </Box>
 
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2, mt: 2 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "repeat(2, minmax(0, 1fr))" }, gap: 2, mt: 2 }}>
         <Paper variant="outlined" sx={{ p: 2 }}>
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 800, mb: 1 }}>
             Triyaj bekleyenler ({veri?.triyaj_bekleyenler?.length ?? 0})

@@ -323,3 +323,189 @@ def test_toplu_kaza_adet_siniri(istemci, yonetici):
 
 def test_saglik(istemci):
     assert istemci.get("/api/saglik").json()["durum"] == "calisiyor"
+
+
+# ---------------------------------------------------------------------------
+# G-21: Tam sayı alanlarında sıkı tür denetimi
+# ---------------------------------------------------------------------------
+
+import pytest  # noqa: E402
+
+
+@pytest.mark.parametrize("deger", [True, "90", 90.5, None])
+def test_nabiz_tam_sayi_olmayan_degerleri_reddeder(istemci, hemsire, deger):
+    yanit = istemci.post(
+        "/api/triyaj/onizleme",
+        json={"yas": 30, "sikayet": "diger", "bulgular": {**NORMAL_BULGULAR, "nabiz": deger}},
+        headers=hemsire,
+    )
+    assert yanit.status_code == 422
+    assert yanit.json()["detail"] == "Nabız tam sayı olmalıdır."
+
+
+@pytest.mark.parametrize("deger", [True, "30"])
+def test_yas_tam_sayi_olmayan_degerleri_reddeder(istemci, hemsire, deger):
+    yanit = istemci.post(
+        "/api/hastalar", json={"ad_soyad": "A B", "yas": deger, "cinsiyet": "kadin", "sikayet": "diger"}, headers=hemsire
+    )
+    assert yanit.status_code == 422
+    assert yanit.json()["detail"] == "Yaş tam sayı olmalıdır."
+
+
+@pytest.mark.parametrize("deger", [True, "38,5"])
+def test_ates_sayi_olmayan_degerleri_reddeder(istemci, hemsire, deger):
+    yanit = istemci.post(
+        "/api/triyaj/onizleme",
+        json={"yas": 30, "sikayet": "diger", "bulgular": {**NORMAL_BULGULAR, "ates": deger}},
+        headers=hemsire,
+    )
+    assert yanit.status_code == 422
+    assert yanit.json()["detail"] == "Ateş sayı olmalıdır."
+
+
+def test_ates_tam_sayi_olarak_girilebilir(istemci, hemsire):
+    yanit = istemci.post(
+        "/api/triyaj/onizleme",
+        json={"yas": 30, "sikayet": "diger", "bulgular": {**NORMAL_BULGULAR, "ates": 39}},
+        headers=hemsire,
+    )
+    assert yanit.status_code == 200 and yanit.json()["renk"] == "sari"
+
+
+def test_bozuk_json_anlamli_hata(istemci, hemsire):
+    yanit = istemci.post(
+        "/api/hastalar", content=b"{bozuk", headers={**hemsire, "Content-Type": "application/json"}
+    )
+    assert yanit.status_code == 422
+    assert yanit.json()["hatalar"][0] == {"alan": "", "mesaj": "İstek gövdesi geçerli bir JSON değil."}
+
+
+# ---------------------------------------------------------------------------
+# Bağımsız denetimde bulunan hataların regresyon testleri
+# ---------------------------------------------------------------------------
+
+import threading  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+
+import jwt  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import config  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+def _ayni_anda(*istekler):
+    """Verilen istekleri paralel iş parçacıklarında, bir bariyerle tam aynı anda başlatır."""
+    bariyer = threading.Barrier(len(istekler))
+
+    def calistir(fn):
+        bariyer.wait()
+        return fn()
+
+    with ThreadPoolExecutor(max_workers=len(istekler)) as havuz:
+        return [g.result() for g in [havuz.submit(calistir, fn) for fn in istekler]]
+
+
+def test_turkce_karakterli_64_karakterlik_sifre(istemci, yonetici):
+    """G-25 üst sınırı Türkçe harflerle (127 bayt): 500 değil, kullanıcı oluşur ve giriş yapılır."""
+    sifre = "ş" * 63 + "1"
+    yanit = istemci.post(
+        "/api/yonetim/kullanicilar",
+        json={"kullanici_adi": "uzun_sifreli", "ad_soyad": "Uzun Şifre", "rol": "doktor", "sifre": sifre},
+        headers=yonetici,
+    )
+    assert yanit.status_code in (201, 409)
+    giris = istemci.post("/api/auth/giris", json={"kullanici_adi": "uzun_sifreli", "sifre": sifre})
+    assert giris.status_code == 200
+    yanlis = istemci.post("/api/auth/giris", json={"kullanici_adi": "uzun_sifreli", "sifre": "ş" * 62 + "12"})
+    assert yanlis.status_code == 401
+
+
+@pytest.mark.parametrize("ad", ["satirsonu\n", "bosluk ad", "Buyuk"])
+def test_kullanici_adi_gecersiz_karakterler(istemci, yonetici, ad):
+    yanit = istemci.post(
+        "/api/yonetim/kullanicilar",
+        json={"kullanici_adi": ad, "ad_soyad": "A B", "rol": "doktor", "sifre": "Sifre1234"},
+        headers=yonetici,
+    )
+    assert yanit.status_code == 422
+
+
+def test_sub_alani_bozuk_token_401(istemci):
+    token = jwt.encode({"sub": "abc", "rol": "yonetici"}, config.JWT_GIZLI_ANAHTAR, algorithm="HS256")
+    assert istemci.get("/api/auth/ben", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+
+def test_baska_anahtarla_imzali_token_401(istemci):
+    token = jwt.encode({"sub": "1", "rol": "yonetici"}, "tahmin-edilen-ama-yeterince-uzun-bir-anahtar-0123456789", algorithm="HS256")
+    assert istemci.get("/api/auth/ben", headers={"Authorization": f"Bearer {token}"}).status_code == 401
+
+
+def test_beklenmeyen_hata_turkce_json(monkeypatch, hemsire):
+    def patla(_db):
+        raise RuntimeError("iç ayrıntı")
+
+    monkeypatch.setattr(servisler, "sira_getir", patla)
+    with TestClient(app, raise_server_exceptions=False) as c:
+        yanit = c.get("/api/sira", headers=hemsire)
+    assert yanit.status_code == 500
+    assert yanit.json() == {"detail": "Sunucuda beklenmeyen bir hata oluştu."}
+
+
+def test_iki_doktor_gercekten_ayni_anda_cagirir(istemci, doktor1, doktor2, hasta_olustur):
+    hasta_olustur()
+    yanitlar = _ayni_anda(
+        lambda: istemci.post("/api/sira/siradakini-cagir", headers=doktor1),
+        lambda: istemci.post("/api/sira/siradakini-cagir", headers=doktor2),
+    )
+    assert sorted(y.status_code for y in yanitlar) == [200, 404]
+
+
+def test_ayni_doktor_ayni_anda_iki_kez_cagiramaz(istemci, doktor1, hasta_olustur):
+    hasta_olustur()
+    hasta_olustur()
+    yanitlar = _ayni_anda(
+        lambda: istemci.post("/api/sira/siradakini-cagir", headers=doktor1),
+        lambda: istemci.post("/api/sira/siradakini-cagir", headers=doktor1),
+    )
+    assert sorted(y.status_code for y in yanitlar) == [200, 409]
+    sira = istemci.get("/api/sira", headers=doktor1).json()
+    assert len(sira["muayenedekiler"]) == 1 and len(sira["bekleyenler"]) == 1
+
+
+def test_eski_durumla_yapilan_islem_uzerine_yazamaz(hasta_olustur, istemci, doktor1):
+    """Hemşire hastayı açtıktan sonra doktor çağırırsa, hemşirenin yeniden triyajı muayenedeki hastayı geri almaz."""
+    from fastapi import HTTPException
+
+    from app.models import Kullanici
+    from app.schemas import VitalBulgularGiris
+
+    hasta = hasta_olustur()
+    with OturumFabrikasi() as db:
+        eski = db.get(Hasta, hasta["id"])  # hemşirenin ekranındaki "muayene bekliyor" hâli
+        hemsire = db.query(Kullanici).filter_by(kullanici_adi="hemsire1").one()
+        assert istemci.post("/api/sira/siradakini-cagir", headers=doktor1).status_code == 200
+        with pytest.raises(HTTPException) as hata:
+            servisler.triyaj_uygula(db, eski, VitalBulgularGiris(**NORMAL_BULGULAR), hemsire, "yeniden_triyaj")
+        assert hata.value.status_code == 409
+    assert istemci.get(f"/api/hastalar/{hasta['id']}", headers=doktor1).json()["durum"] == "muayenede"
+
+
+def test_aktif_hastasi_olan_doktor_pasiflestirilemez(istemci, yonetici, doktor1, hasta_olustur):
+    hasta_olustur()
+    istemci.post("/api/sira/siradakini-cagir", headers=doktor1)
+    doktor_id = istemci.get("/api/auth/ben", headers=doktor1).json()["id"]
+    yanit = istemci.patch(f"/api/yonetim/kullanicilar/{doktor_id}", json={"aktif": False}, headers=yonetici)
+    assert yanit.status_code == 409
+
+
+def test_suresi_asip_ayrilan_hasta_istatistikte_sayilir(istemci, yonetici, hemsire, hasta_olustur):
+    hasta = hasta_olustur(bulgular={**NORMAL_BULGULAR, "ates": 39.5})  # sarı: 30 dk
+    _gelis_zamanini_geri_al(hasta["id"], 45)
+    istemci.post(f"/api/hastalar/{hasta['id']}/ayrildi", headers=hemsire)
+    ist = istemci.get("/api/yonetim/istatistikler", headers=yonetici).json()
+    assert ist["sure_asimi"]["ayrilan"] == 1
+
+
+def test_api_kok_adresi_404(istemci):
+    assert istemci.get("/api").status_code == 404

@@ -56,7 +56,7 @@ class Hasta(Base):
 
     doktor: Mapped["Kullanici | None"] = relationship(foreign_keys=[doktor_id])
     vital_kayitlari: Mapped[list["VitalKaydi"]] = relationship(
-        back_populates="hasta", order_by="VitalKaydi.zaman", cascade="all, delete-orphan"
+        back_populates="hasta", order_by="[VitalKaydi.zaman, VitalKaydi.id]", cascade="all, delete-orphan"
     )
 
 

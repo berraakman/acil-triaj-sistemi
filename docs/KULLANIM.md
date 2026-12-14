@@ -1,6 +1,6 @@
 # Kısa Kullanım Açıklaması
 
-Bu belge, bir hastanın acile gelişinden taburcu edilmesine kadar sistemin nasıl kullanıldığını adım adım gösterir. Kurulum için bkz. [README](../README.md); kurallar için bkz. [Gereksinimler](GEREKSINIMLER.md).
+Bu belge, bir hastanın acile gelişinden taburcu edilmesine kadar sistemin nasıl kullanıldığını adım adım gösterir. Bütün ekranları, pencereleri, sistem mesajlarını ve sık sorulan soruları içeren ayrıntılı anlatım için **[Kullanıcı Kılavuzu (PDF)](kullanıcıkılavuzu.pdf)** belgesine bakınız. Kurulum için bkz. [README](../README.md); kurallar için bkz. [Gereksinimler](GEREKSINIMLER.md).
 
 > Bütün hasta bilgileri sentetiktir. Triyaj kuralları ders projesi için sadeleştirilmiştir.
 
@@ -46,7 +46,7 @@ Bütün roller **Acil Panosu** menüsünden panoyu görebilir. Pano 5 saniyede b
 
 - Hastalar renklere ayrılır ve muayene sırasına göre numaralanır (#1, #2…).
 - Her kartta canlı bekleme sayacı vardır.
-- Bekleme süresi aşılan (Kırmızı 0 dk, Sarı 30 dk, Yeşil 120 dk) kart ⚠ simgesiyle ve yanıp sönen çerçeveyle gösterilir. Aynı anda sorumlu hekime e-posta gider.
+- Bekleme süresi aşılan (Kırmızı 0 dk, Sarı 30 dk, Yeşil 120 dk) kart ⚠ simgesiyle ve yanıp sönen çerçeveyle gösterilir. Sistem 30 saniyede bir kontrol ettiği için sorumlu hekime en geç 30 saniye içinde e-posta gider.
 - Altta triyaj bekleyenler ve muayenedeki hastalar listelenir.
 
 ![Pano](ekran-goruntuleri/07-pano.png)

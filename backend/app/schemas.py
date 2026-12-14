@@ -52,6 +52,26 @@ ALAN_ETIKETLERI = {
 CINSIYETLER = ("kadin", "erkek", "belirtilmedi")
 
 
+def _kati_tam_sayi(deger, bilgi):
+    """G-21: Yalnızca gerçek tam sayıları kabul eder (true, "90", 90.5 reddedilir)."""
+    if isinstance(deger, bool) or not isinstance(deger, int):
+        raise ValueError(f"{ALAN_ETIKETLERI.get(bilgi.field_name, bilgi.field_name)} tam sayı olmalıdır.")
+    return deger
+
+
+def _kati_sayi(deger, bilgi):
+    """Sayı alanlarında true/false ve metin değerlerini reddeder."""
+    if isinstance(deger, bool) or not isinstance(deger, (int, float)):
+        raise ValueError(f"{ALAN_ETIKETLERI.get(bilgi.field_name, bilgi.field_name)} sayı olmalıdır.")
+    return deger
+
+
+def _kati_mantiksal(deger, bilgi):
+    if not isinstance(deger, bool):
+        raise ValueError(f"{ALAN_ETIKETLERI.get(bilgi.field_name, bilgi.field_name)} true veya false olmalıdır.")
+    return deger
+
+
 def _tam_sayi_araligi(deger: int, alan: str, alt: int, ust: int) -> int:
     if deger < alt or deger > ust:
         raise ValueError(f"{ALAN_ETIKETLERI[alan]} {alt}–{ust} arasında olmalıdır.")
@@ -97,6 +117,9 @@ class VitalBulgularGiris(BaseModel):
     sistolik: int
     ates: float
     bilinc: str
+
+    _tam_sayilar = field_validator("saturasyon", "nabiz", "solunum", "sistolik", mode="before")(_kati_tam_sayi)
+    _sayilar = field_validator("ates", mode="before")(_kati_sayi)
 
     @field_validator("saturasyon")
     @classmethod
@@ -145,6 +168,8 @@ class HastaOlustur(BaseModel):
     sikayet: str
     sikayet_aciklamasi: str | None = None
 
+    _tam_sayilar = field_validator("yas", mode="before")(_kati_tam_sayi)
+
     @field_validator("ad_soyad")
     @classmethod
     def _ad(cls, v: str) -> str:
@@ -187,6 +212,8 @@ class TriyajOnizlemeIstegi(BaseModel):
     yas: int
     sikayet: str
     bulgular: VitalBulgularGiris
+
+    _tam_sayilar = field_validator("yas", mode="before")(_kati_tam_sayi)
 
     @field_validator("yas")
     @classmethod
@@ -285,8 +312,8 @@ class SiraYaniti(BaseModel):
 # Yönetim
 # ---------------------------------------------------------------------------
 
-_KULLANICI_ADI_DESENI = re.compile(r"^[a-z0-9._]{3,30}$")
-_EPOSTA_DESENI = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_KULLANICI_ADI_DESENI = re.compile(r"[a-z0-9._]{3,30}")
+_EPOSTA_DESENI = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 class KullaniciOlustur(BaseModel):
@@ -299,7 +326,7 @@ class KullaniciOlustur(BaseModel):
     @field_validator("kullanici_adi")
     @classmethod
     def _kadi(cls, v: str) -> str:
-        if not _KULLANICI_ADI_DESENI.match(v):
+        if not _KULLANICI_ADI_DESENI.fullmatch(v):
             raise ValueError(
                 "Kullanıcı adı 3–30 karakter olmalı; yalnızca küçük harf, rakam, nokta ve alt çizgi içerebilir."
             )
@@ -335,13 +362,15 @@ class KullaniciOlustur(BaseModel):
         if v is None or v.strip() == "":
             return None
         v = v.strip()
-        if not _EPOSTA_DESENI.match(v):
+        if not _EPOSTA_DESENI.fullmatch(v):
             raise ValueError("E-posta adresi geçerli değil.")
         return v
 
 
 class KullaniciGuncelle(BaseModel):
     aktif: bool
+
+    _mantiksal = field_validator("aktif", mode="before")(_kati_mantiksal)
 
 
 class KullaniciYanit(BaseModel):
@@ -378,6 +407,8 @@ class BildirimYanit(BaseModel):
 
 class TopluKazaIstegi(BaseModel):
     adet: int = Field(default=30)
+
+    _tam_sayilar = field_validator("adet", mode="before")(_kati_tam_sayi)
 
     @field_validator("adet")
     @classmethod

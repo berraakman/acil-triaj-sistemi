@@ -10,8 +10,8 @@
 ![MUI](https://img.shields.io/badge/MUI-9-007FFF?logo=mui&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-3-003B57?logo=sqlite&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Testler](https://img.shields.io/badge/testler-138%20ge%C3%A7ti-2e7d32)
-![Kapsam](https://img.shields.io/badge/kapsam-%2593-2e7d32)
+![Testler](https://img.shields.io/badge/testler-161%20ge%C3%A7ti-2e7d32)
+![Kapsam](https://img.shields.io/badge/kapsam-%2594-2e7d32)
 
 BMB4009 Yazılım Kalitesi ve Sınaması · Grup 14 · Sürüm 1.0.0
 
@@ -144,6 +144,8 @@ cd acil-triaj-sistemi
 docker compose up -d --build
 ```
 
+> Projeyi ZIP olarak aldıysanız (`Grup14 AcilTriyaj.zip`): önce ZIP'i bir klasöre çıkarın, ardından o klasörde (`docker-compose.yml` dosyasının bulunduğu yerde) `docker compose up -d --build` komutunu çalıştırın.
+
 İlk kurulum 1–5 dakika sürer. Ardından:
 
 | Adres | İçerik |
@@ -226,16 +228,16 @@ Veri modeli, bütün API uç noktaları ve hata kodları: **[docs/MIMARI.md](doc
 
 ```bash
 cd backend
-pytest                                       # 138 test
+pytest                                       # 161 test
 pytest --cov=app --cov-report=term-missing   # kapsam raporu
 ```
 
 | | Test | Teknik |
 |---|:---:|---|
 | `test_kurallar.py` | 102 | Sınır değer analizi, eşdeğer bölümlendirme, karar tablosu, **35 hücrelik durum geçiş tablosunun tamamı** |
-| `test_api.py` | 36 | Yetkilendirme, uçtan uca akış, eşzamanlı çağırma, e-posta servisi çökünce dayanıklılık |
+| `test_api.py` | 59 | Yetkilendirme, uçtan uca akış, **gerçekten paralel** eşzamanlılık testleri, e-posta servisi çökünce dayanıklılık, güvenlik |
 
-`kurallar.py` için kapsam **%100**, toplam kapsam **%93**. Ayrıntılar ve ölçülen performans sonuçları: **[docs/TESTLER.md](docs/TESTLER.md)**
+`kurallar.py` için kapsam **%100**, toplam kapsam **%94**. Ayrıntılar ve ölçülen performans sonuçları: **[docs/TESTLER.md](docs/TESTLER.md)**
 
 ## 🛠️ Yardımcı betikler
 
@@ -261,7 +263,8 @@ docker compose start uygulama
 | Ortam değişkeni | Varsayılan | Açıklama |
 |---|---|---|
 | `VERI_DIZINI` | `backend/veri` | Veritabanı ve yedeklerin klasörü |
-| `JWT_GIZLI_ANAHTAR` | geliştirme anahtarı | Token imzalama anahtarı; **gerçek kurulumda değiştirin** |
+| `JWT_GIZLI_ANAHTAR` | ilk açılışta rastgele üretilir | Token imzalama anahtarı. Verilmezse her kurulum kendi rastgele anahtarını üretip veri klasöründe saklar |
+| `YEREL_SAAT_FARKI` | `3` | "Bugün" istatistiği için UTC'ye göre saat farkı (Türkiye: 3) |
 | `OTURUM_SURESI_DK` | `480` | Oturum süresi (dakika) |
 | `SMTP_SUNUCU` / `SMTP_PORT` | `localhost` / `1025` | E-posta sunucusu |
 | `SORUMLU_DOKTOR_EPOSTA` | `sorumlu.hekim@hastane.local` | Uyarıların alıcısı |
@@ -274,6 +277,7 @@ docker compose start uygulama
 | 📄 [Gereksinimler](docs/GEREKSINIMLER.md) | 38 numaralı gereksinim (G-01 … G-38), karar ve durum geçiş tabloları, kapsam dışı maddeler |
 | 🏗️ [Mimari ve API](docs/MIMARI.md) | Katmanlar, veri modeli, bütün uç noktalar, hata kodları |
 | 🧪 [Testler](docs/TESTLER.md) | Test teknikleri, gereksinim eşlemesi, performans ölçümleri |
+| 📘 [Kullanıcı kılavuzu (PDF)](docs/kullanıcıkılavuzu.pdf) | Hemşire, doktor ve yönetici için uygulamanın adım adım kullanımı, sistem mesajları, sık sorulan sorular |
 | 📖 [Kullanım](docs/KULLANIM.md) | Ekran görüntüleriyle kısa kullanım açıklaması |
 | 🍎 [macOS kılavuzu (PDF)](docs/kullanımkılavuzu_mac.pdf) | Docker Desktop kurulumundan başlayarak adım adım kurulum ve kullanım |
 | 🪟 [Windows kılavuzu (PDF)](docs/kullanımkılavuzu_windows.pdf) | Docker Desktop + WSL 2 kurulumu, kullanım, sorun giderme |
@@ -293,7 +297,7 @@ acil-triaj-sistemi/
 │   │   ├── main.py            # FastAPI uygulaması
 │   │   └── routers/           # API uç noktaları
 │   ├── scripts/               # örnek veri, ani yük, yedekleme
-│   └── tests/                 # 138 pytest testi
+│   └── tests/                 # 161 pytest testi
 ├── frontend/src/
 │   ├── pages/                 # Giris, Hemsire, Doktor, Pano, Yonetici
 │   └── components/            # RenkEtiketi, HastaKarti, VitalForm, TriyajOnizleme

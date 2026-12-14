@@ -37,7 +37,7 @@ Her gereksinimin numarası (G-01, G-02, …) kaynak koddaki yorumlarda da geçer
 | No | Gereksinim |
 |---|---|
 | **G-01** | Kullanıcı, kullanıcı adı ve şifre ile giriş yapar. Hatalı bilgide **401** ve "Kullanıcı adı veya şifre hatalı." mesajı döner. Pasif hesap giriş yapamaz (**403**). Başarılı girişte oturum **480 dakika (8 saat)** geçerlidir. |
-| **G-02** | Giriş, sağlık kontrolü (`/api/saglik`) ve API dokümantasyonu (`/docs`) dışındaki bütün işlemler oturum gerektirir. Token'sız, geçersiz veya süresi dolmuş token'lı istek **401** ile reddedilir. |
+| **G-02** | Giriş, sağlık kontrolü (`/api/saglik`) ve API dokümantasyonu (`/docs`) dışındaki bütün işlemler oturum gerektirir. Token'sız, geçersiz, başka bir anahtarla imzalanmış veya süresi dolmuş token'lı istek **401** ile reddedilir. Oturum açıkken hesabı pasifleştirilen kullanıcının sonraki istekleri de **401** ile reddedilir. |
 | **G-03** | Kullanıcı yalnızca rolünün yetkili olduğu işlemleri yapabilir (Bölüm 2). Yetkisiz işlem **403** ile reddedilir ve hiçbir veri değişmez. Arayüzde de kullanıcı yalnızca kendi rolünün ekranlarını görür. |
 
 ### 3.2 Hasta kaydı
@@ -84,8 +84,8 @@ Sistem rengin yanında **hangi bulgunun rengi belirlediğini** ve yükseltme uyg
 
 | No | Gereksinim |
 |---|---|
-| **G-17** | Hasta durumları: Kayıt edildi, Muayene bekliyor, Muayenede, Taburcu, Yatış, Sevk, Muayene olmadan ayrıldı. Geçerli geçişler aşağıdaki tablodadır; diğer bütün geçişler **409** ile reddedilir ve hastanın durumu **değişmez**. |
-| **G-18** | Doktor "Sıradaki hastayı çağır" dediğinde G-15'e göre sıranın **en üstündeki** hasta "Muayenede" durumuna geçer. Bekleyen hasta yoksa **404** ve "Muayene bekleyen hasta yok." döner. Doktorun muayenesi süren bir hastası varsa yeni hasta çağıramaz (**409**). **İki doktor aynı anda çağırsa bile aynı hasta iki doktora verilmez.** |
+| **G-17** | Hasta durumları: Kayıt edildi, Muayene bekliyor, Muayenede, Taburcu, Yatış, Sevk, Muayene olmadan ayrıldı. Geçerli geçişler aşağıdaki tablodadır; diğer bütün geçişler **409** ile reddedilir ve hastanın durumu **değişmez**. Aynı hastaya aynı anda iki işlem gelirse (ör. doktor çağırırken hemşire yeniden triyaj yaparsa) önce işlenen geçerli olur; ikincisi **409** ve "Hastanın durumu başka bir işlemle değişti." mesajıyla reddedilir. |
+| **G-18** | Doktor "Sıradaki hastayı çağır" dediğinde G-15'e göre sıranın **en üstündeki** hasta "Muayenede" durumuna geçer. Bekleyen hasta yoksa **404** ve "Muayene bekleyen hasta yok." döner. Doktorun muayenesi süren bir hastası varsa yeni hasta çağıramaz (**409**); aynı doktor iki sekmeden aynı anda çağırsa bile yalnızca biri başarılı olur. **İki doktor aynı anda çağırsa bile aynı hasta iki doktora verilmez.** |
 | **G-19** | Muayeneyi **yalnızca hastayı çağıran doktor** sonuçlandırabilir (başka doktor: **403**). |
 | **G-20** | Sonuç Taburcu, Yatış veya Sevk olmalıdır. İsteğe bağlı not en fazla 1000 karakterdir. |
 
@@ -118,10 +118,10 @@ Yeniden triyajda önceki bulgular **silinmez**; her değerlendirme hastanın vit
 
 | No | Gereksinim |
 |---|---|
-| **G-25** | Yönetici kullanıcı ekler: kullanıcı adı 3–30 karakter (küçük harf, rakam, nokta, alt çizgi; benzersiz, tekrarında **409**), şifre 8–64 karakter ve en az bir harf ile bir rakam içerir. Yönetici kullanıcıları aktif/pasif yapabilir; **kendi hesabını pasifleştiremez**. Şifreler veritabanında **bcrypt özeti** olarak saklanır. |
-| **G-26** | Yönetici ekranı şu ölçümleri gösterir: toplam ve bugün gelen hasta, durum ve renk dağılımı, renklere göre ortalama bekleme süresi (çağrılana kadar), süre aşımı sayısı, gönderilen ve gönderilemeyen e-posta sayısı. |
+| **G-25** | Yönetici kullanıcı ekler. Zorunlu alanlar: kullanıcı adı 3–30 karakter (yalnızca küçük harf, rakam, nokta, alt çizgi; benzersiz, tekrarında **409**), ad soyad 2–60 karakter, rol (hemşire / doktor / yönetici), şifre 8–64 karakter ve en az bir harf ile bir rakam (Türkçe harfler kullanılabilir). E-posta isteğe bağlıdır; verilirse `ad@alan.uzanti` biçiminde olmalıdır. Kurallara uymayan giriş **422** ile reddedilir. Yönetici kullanıcıları aktif/pasif yapabilir; **kendi hesabını pasifleştiremez (409)** ve **muayenesi süren hastası olan doktoru pasifleştiremez (409)**. Şifreler veritabanında **bcrypt özeti** olarak saklanır. |
+| **G-26** | Yönetici ekranı şu ölçümleri gösterir: toplam hasta ve bugün gelen hasta ("bugün" Türkiye saatine, UTC+3, göre gece yarısından itibaren), durum ve renk dağılımı, renklere göre ortalama bekleme süresi (çağrılana kadar), süre aşımı sayısı (geç çağrılan + şu an süresi aşan + süresini aştıktan sonra ayrılan), gönderilen ve gönderilemeyen e-posta sayısı. |
 | **G-27** | Giriş, hasta kaydı, triyaj, yeniden triyaj, çağırma, sonuçlandırma, ayrıldı, süre aşımı uyarısı, kullanıcı ekleme ve aktif/pasif yapma işlemleri **kim, ne zaman, hangi hasta** bilgisiyle işlem geçmişine kaydedilir. İşlem geçmişi arayüzden silinemez veya değiştirilemez. |
-| **G-28** | Veritabanı uygulama çalışırken yedeklenebilir ve yedekten geri yüklenebilir (`scripts/yedekle.py`, `scripts/geri_yukle.py`). |
+| **G-28** | Veritabanı uygulama çalışırken yedeklenebilir (`python -m scripts.yedekle`). Yedekten geri yükleme ise **uygulama durdurulmuşken** yapılır (`python -m scripts.geri_yukle`); bozuk yedek dosyası yüklenmez. Komutlar `backend` klasöründe çalıştırılır. |
 | **G-29** | Yönetici "toplu kaza simülasyonu" ile **1–50** arası sentetik hastayı aynı anda, triyajı yapılmış olarak sıraya ekleyebilir. |
 
 ---
@@ -131,7 +131,7 @@ Yeniden triyajda önceki bulgular **silinmez**; her değerlendirme hastanın vit
 | No | Özellik | Gereksinim | Doğrulama |
 |---|---|---|---|
 | **G-30** | Performans | **30 eşzamanlı** kayıt + triyaj isteğinde hepsi başarılı olmalı ve isteklerin **%95'i 2 saniyenin altında** tamamlanmalı. Pano verisi (`GET /api/sira`), **10.000 geçmiş kayıt** varken 1 saniyenin altında dönmeli. | `scripts/ani_yuk.py`, `scripts/ornek_veri.py` |
-| **G-31** | Güvenlik | Şifreler bcrypt ile özetlenir; oturum JWT ile yönetilir; kullanıcı girdileri sunucu tarafında doğrulanır; hata mesajları iç sistem bilgisi (yığın izi, SQL) içermez. | Güvenlik testi |
+| **G-31** | Güvenlik | Şifreler bcrypt ile özetlenir; oturum JWT ile yönetilir. JWT imzalama anahtarı kaynak kodda bulunmaz: her kurulum ilk açılışta kendi rastgele anahtarını üretir (veya `JWT_GIZLI_ANAHTAR` ile verilir). Kullanıcı girdileri sunucu tarafında doğrulanır. Beklenmeyen hatalar dahil bütün hata yanıtları Türkçe JSON'dur ve iç sistem bilgisi (yığın izi, SQL) içermez (`500`: "Sunucuda beklenmeyen bir hata oluştu."). | Güvenlik testi |
 | **G-32** | Kullanılabilirlik | Bütün arayüz ve hata mesajları Türkçedir. Hatalı alan formda işaretlenir ve mesajı alanın altında gösterilir. Hemşire formunda renk, bulgular girildikçe kaydetmeden önce gösterilir. | Kullanılabilirlik testi |
 | **G-33** | Erişilebilirlik | Renkler yalnızca renkle değil **K / S / Y harfleriyle** de ayırt edilir. Bütün form alanlarının etiketi vardır ve işlemler klavyeyle yapılabilir. Hareket azaltma tercih edilmişse yanıp sönme kapatılır. | Erişilebilirlik testi |
 | **G-34** | Uyumluluk | Arayüz güncel Chrome, Firefox, Edge ve Safari'de ve **360 px** genişliğe kadar (telefon) kullanılabilir. | Uyumluluk testi |

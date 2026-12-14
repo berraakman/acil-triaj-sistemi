@@ -12,8 +12,8 @@ services:
       SMTP_SUNUCU: mailpit
       SMTP_PORT: "1025"
       SURE_KONTROL_ARALIGI_SN: "30"
-      # Gerçek bir kurulumda mutlaka değiştirin:
-      JWT_GIZLI_ANAHTAR: "grup14-acil-triyaj-demo-anahtari"
+      # JWT imzalama anahtarı ilk açılışta rastgele üretilir ve "veri" biriminde saklanır.
+      # Kendi anahtarınızı vermek için: JWT_GIZLI_ANAHTAR: "<en az 32 karakter>"
     volumes:
       - veri:/veri
     depends_on:

@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from . import config, kurallar
@@ -59,6 +60,20 @@ def _gecis_uygula(hasta: Hasta, islem: str, sonuc: str | None = None) -> str:
         return kurallar.sonraki_durum(hasta.durum, islem, sonuc)
     except kurallar.GecersizGecis as hata:
         raise _cakisma(str(hata))
+
+
+def _kosullu_guncelle(db: Session, hasta: Hasta, beklenen_durum: str, **degerler) -> None:
+    """Hastayı yalnızca durumu hâlâ `beklenen_durum` ise günceller.
+
+    Aynı hastaya iki işlem aynı anda gelirse (ör. doktor çağırırken hemşire yeniden
+    triyaj yaparsa) ikinci işlem eski durumun üzerine yazamaz; 409 döner.
+    """
+    sonuc = db.execute(
+        update(Hasta).where(Hasta.id == hasta.id, Hasta.durum == beklenen_durum).values(**degerler)
+    )
+    if sonuc.rowcount != 1:
+        db.rollback()
+        raise _cakisma("Hastanın durumu başka bir işlemle değişti. Sayfayı yenileyip tekrar deneyin.")
 
 
 def hasta_getir(db: Session, hasta_id: int) -> Hasta:
@@ -150,9 +165,18 @@ def triyaj_uygula(
     db: Session, hasta: Hasta, bulgular: VitalBulgularGiris, hemsire: Kullanici, islem: str
 ) -> Hasta:
     """G-05 … G-13 ve G-17: Triyaj ya da yeniden triyaj."""
+    onceki_durum = hasta.durum
     yeni_durum = _gecis_uygula(hasta, islem)
     sonuc = kurallar.triyaj_rengi_hesapla(bulgular.kurala_cevir(), hasta.yas, hasta.sikayet)
     an = simdi()
+    onceki_renk = hasta.renk
+
+    degerler = dict(renk=sonuc.renk, triyaj_aciklamasi=sonuc.aciklama, durum=yeni_durum)
+    if hasta.triyaj_zamani is None:
+        degerler["triyaj_zamani"] = an
+    if onceki_renk != sonuc.renk:
+        degerler["uyari_gonderildi"] = False  # yeni renk için süre aşımı yeniden değerlendirilir
+    _kosullu_guncelle(db, hasta, onceki_durum, **degerler)
 
     db.add(
         VitalKaydi(
@@ -165,15 +189,6 @@ def triyaj_uygula(
             aciklama=sonuc.aciklama,
         )
     )
-    onceki_renk = hasta.renk
-    hasta.renk = sonuc.renk
-    hasta.triyaj_aciklamasi = sonuc.aciklama
-    hasta.durum = yeni_durum
-    if hasta.triyaj_zamani is None:
-        hasta.triyaj_zamani = an
-    if onceki_renk != sonuc.renk:
-        hasta.uyari_gonderildi = False  # yeni renk için süre aşımı yeniden değerlendirilir
-
     ayrinti = f"Renk: {kurallar.RENK_ADI[sonuc.renk]}"
     if onceki_renk and onceki_renk != sonuc.renk:
         ayrinti = f"Renk: {kurallar.RENK_ADI[onceki_renk]} → {kurallar.RENK_ADI[sonuc.renk]}"
@@ -184,8 +199,8 @@ def triyaj_uygula(
 
 
 def ayrildi_isaretle(db: Session, hasta: Hasta, hemsire: Kullanici) -> Hasta:
-    hasta.durum = _gecis_uygula(hasta, kurallar.AYRILDI_ISLEMI)
-    hasta.sonuc_zamani = simdi()
+    yeni_durum = _gecis_uygula(hasta, kurallar.AYRILDI_ISLEMI)
+    _kosullu_guncelle(db, hasta, kurallar.MUAYENE_BEKLIYOR, durum=yeni_durum, sonuc_zamani=simdi())
     islem_kaydet(db, hemsire.id, "ayrildi", hasta.id, "Muayene olmadan ayrıldı")
     db.commit()
     db.refresh(hasta)
@@ -222,11 +237,17 @@ def siradakini_cagir(db: Session, doktor: Kullanici) -> Hasta:
         raise _cakisma("Muayenesi süren hastanızı sonuçlandırmadan yeni hasta çağıramazsınız.")
 
     for aday in _bekleyenler_sirali(db):
-        sonuc = db.execute(
-            update(Hasta)
-            .where(Hasta.id == aday.id, Hasta.durum == kurallar.MUAYENE_BEKLIYOR)
-            .values(durum=kurallar.MUAYENEDE, doktor_id=doktor.id, cagrilma_zamani=simdi())
-        )
+        try:
+            sonuc = db.execute(
+                update(Hasta)
+                .where(Hasta.id == aday.id, Hasta.durum == kurallar.MUAYENE_BEKLIYOR)
+                .values(durum=kurallar.MUAYENEDE, doktor_id=doktor.id, cagrilma_zamani=simdi())
+            )
+        except IntegrityError:
+            # Aynı doktor iki sekmeden aynı anda çağırdı: veritabanındaki benzersiz indeks
+            # bir doktorun aynı anda yalnızca bir muayenedeki hastası olmasına izin verir.
+            db.rollback()
+            raise _cakisma("Muayenesi süren hastanızı sonuçlandırmadan yeni hasta çağıramazsınız.")
         if sonuc.rowcount == 1:
             islem_kaydet(db, doktor.id, "cagir", aday.id, f"{aday.protokol_no} muayeneye alındı")
             db.commit()
@@ -243,9 +264,11 @@ def sonuclandir(db: Session, hasta: Hasta, doktor: Kullanici, istek: Sonuclandir
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Bu hastayı yalnızca muayeneyi başlatan doktor sonuçlandırabilir.",
         )
-    hasta.durum = _gecis_uygula(hasta, kurallar.SONUCLANDIR, istek.sonuc)
-    hasta.sonuc_zamani = simdi()
-    hasta.sonuc_notu = (istek.notu or "").strip() or None
+    yeni_durum = _gecis_uygula(hasta, kurallar.SONUCLANDIR, istek.sonuc)
+    _kosullu_guncelle(
+        db, hasta, kurallar.MUAYENEDE,
+        durum=yeni_durum, sonuc_zamani=simdi(), sonuc_notu=(istek.notu or "").strip() or None,
+    )
     islem_kaydet(db, doktor.id, "sonuclandir", hasta.id, f"Sonuç: {kurallar.DURUM_ADI[istek.sonuc]}")
     db.commit()
     db.refresh(hasta)
@@ -403,7 +426,7 @@ def toplu_kaza_olustur(db: Session, yonetici: Kullanici, adet: int, tohum: int |
             renk=sonuc.renk,
             triyaj_aciklamasi=sonuc.aciklama,
             gelis_zamani=an + timedelta(microseconds=i),
-            triyaj_zamani=an,
+            triyaj_zamani=an + timedelta(microseconds=i),
             kaydeden_id=yonetici.id,
         )
         db.add(hasta)
@@ -450,11 +473,22 @@ def istatistikler(db: Session) -> dict:
         if dk > kurallar.AZAMI_BEKLEME_DK[renk]:
             gec_cagrilan += 1
 
+    ayrilan_asan = sum(
+        1
+        for renk, gelis, bitis in db.execute(
+            select(Hasta.renk, Hasta.gelis_zamani, Hasta.sonuc_zamani).where(
+                Hasta.durum == kurallar.AYRILDI, Hasta.renk.is_not(None), Hasta.sonuc_zamani.is_not(None)
+            )
+        ).all()
+        if kurallar.bekleme_dk(gelis, bitis) > kurallar.AZAMI_BEKLEME_DK[renk]
+    )
     su_an_asan = sum(
         1 for h in _bekleyenler_sirali(db) if kurallar.sure_asildi_mi(h.renk, h.gelis_zamani, an)
     )
     bildirim = dict(db.execute(select(Bildirim.durum, func.count()).group_by(Bildirim.durum)).all())
-    bugun_basi = an.replace(hour=0, minute=0, second=0, microsecond=0)
+    # "Bugün": yerel saate (varsayılan UTC+3) göre gece yarısından beri
+    fark = timedelta(hours=config.YEREL_SAAT_FARKI)
+    bugun_basi = (an + fark).replace(hour=0, minute=0, second=0, microsecond=0) - fark
 
     return {
         "toplam_hasta": sum(durumlar.values()),
@@ -464,6 +498,6 @@ def istatistikler(db: Session) -> dict:
         "ortalama_bekleme_dk": {
             r: (round(toplam_bekleme[r] / adet[r], 1) if adet[r] else None) for r in kurallar.RENKLER
         },
-        "sure_asimi": {"gec_cagrilan": gec_cagrilan, "su_an_bekleyen": su_an_asan},
+        "sure_asimi": {"gec_cagrilan": gec_cagrilan, "su_an_bekleyen": su_an_asan, "ayrilan": ayrilan_asan},
         "bildirimler": {"gonderildi": bildirim.get("gonderildi", 0), "gonderilemedi": bildirim.get("gonderilemedi", 0)},
     }

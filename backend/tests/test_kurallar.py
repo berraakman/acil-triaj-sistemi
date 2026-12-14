@@ -1,7 +1,7 @@
 """Bileşen testleri: kurallar.py (saf fonksiyonlar).
 
 Kara kutu teknikleri: sınır değer analizi (her eşiğin iki tarafı),
-karar tablosu (göğüs ağrısı × yaş) ve durum geçiş tablosu (5 durum × 5 işlem).
+karar tablosu (göğüs ağrısı × yaş) ve durum geçiş tablosu (7 durum × 5 işlem).
 """
 
 from datetime import datetime, timedelta

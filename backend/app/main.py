@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, servisler
-from .database import Base, OturumFabrikasi, motor, simdi
+from .database import Base, OturumFabrikasi, ek_kurallari_uygula, motor, simdi
 from .routers import auth, hastalar, sira, yonetim
 from .schemas import ALAN_ETIKETLERI, _utc_metin
 
@@ -49,6 +49,7 @@ async def _sure_kontrol_dongusu() -> None:
 @asynccontextmanager
 async def yasam_dongusu(_: FastAPI):
     Base.metadata.create_all(bind=motor)
+    ek_kurallari_uygula()
     if config.VARSAYILAN_KULLANICILARI_OLUSTUR:
         with OturumFabrikasi() as db:
             servisler.varsayilan_kullanicilari_olustur(db)
@@ -110,6 +111,7 @@ def _hata_mesaji(hata: dict) -> tuple[str, str]:
     elif tur in ("greater_than_equal", "less_than_equal"):
         mesaj = f"{etiket} izin verilen aralığın dışında."
     elif tur == "json_invalid":
+        alan_yolu = ""
         mesaj = "İstek gövdesi geçerli bir JSON değil."
     elif tur in ("model_attributes_type", "dict_type", "model_type"):
         mesaj = "İstek gövdesi beklenen biçimde değil."
@@ -132,6 +134,13 @@ _HTTP_CEVIRI = {
     "Method Not Allowed": "Bu adres bu HTTP yöntemini desteklemiyor.",
     "Internal Server Error": "Sunucuda beklenmeyen bir hata oluştu.",
 }
+
+
+@app.exception_handler(Exception)
+async def _beklenmeyen_hata(_: Request, exc: Exception):
+    """G-31, G-38: Beklenmeyen hatalar da Türkçe JSON döner; iç ayrıntı istemciye gösterilmez."""
+    logger.exception("Beklenmeyen hata", exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Sunucuda beklenmeyen bir hata oluştu."})
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -167,7 +176,7 @@ if ARAYUZ_DIZINI.is_dir():
 
     @app.get("/{yol:path}", include_in_schema=False)
     def arayuz(yol: str):
-        if yol.startswith("api/"):
+        if yol == "api" or yol.startswith("api/"):
             raise StarletteHTTPException(status_code=404, detail="Not Found")
         dosya = (ARAYUZ_DIZINI / yol).resolve()
         if yol and dosya.is_file() and ARAYUZ_DIZINI in dosya.parents:

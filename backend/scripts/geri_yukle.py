@@ -16,9 +16,13 @@ from app import config
 def geri_yukle(yedek: Path) -> None:
     if not yedek.is_file():
         raise SystemExit(f"Yedek dosyası bulunamadı: {yedek}")
-    with sqlite3.connect(yedek) as baglanti:
-        if baglanti.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-            raise SystemExit("Yedek dosyası bozuk; geri yükleme yapılmadı.")
+    baglanti = sqlite3.connect(yedek)
+    try:
+        saglam = baglanti.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    finally:
+        baglanti.close()
+    if not saglam:
+        raise SystemExit("Yedek dosyası bozuk; geri yükleme yapılmadı.")
     for ek in ("-wal", "-shm"):
         Path(str(config.VERITABANI_DOSYASI) + ek).unlink(missing_ok=True)
     config.VERI_DIZINI.mkdir(parents=True, exist_ok=True)

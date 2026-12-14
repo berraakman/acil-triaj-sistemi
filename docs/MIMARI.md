@@ -29,6 +29,9 @@ flowchart LR
 
 - **Tek doğruluk kaynağı:** Triyaj kuralları yalnızca `kurallar.py` dosyasındadır. Arayüzdeki canlı önizleme de `POST /api/triyaj/onizleme` ucunu çağırır; kurallar arayüzde yeniden yazılmaz.
 - **Saf kurallar:** `kurallar.py` saat, veritabanı ya da ağ kullanmaz. Zaman parametre olarak verilir. Böylece her kural tek başına ve hızlıca test edilir.
+- **Aynı doktora iki hasta verilmez:** Veritabanında koşullu bir benzersiz indeks (`uq_doktor_tek_muayene`: `durum = 'muayenede'` olan kayıtlarda `doktor_id` benzersiz) vardır. Aynı doktor iki sekmeden aynı anda çağırsa bile yalnızca biri başarılı olur, diğeri `409` alır.
+- **Bütün durum değişiklikleri koşulludur:** Triyaj, yeniden triyaj, ayrıldı ve sonuçlandır işlemleri de hastayı yalnızca durumu hâlâ beklenen durumsa günceller. Aynı hastaya aynı anda iki işlem gelirse ikincisi `409` alır, eski durumun üzerine yazamaz.
+- **Gizli anahtar kodda yok:** JWT imzalama anahtarı her kurulumda ilk açılışta rastgele üretilip veri klasöründe saklanır.
 - **Yarış durumuna karşı koşullu güncelleme:** "Sıradaki hastayı çağır" işlemi, hastanın durumunu yalnızca hâlâ `muayene_bekliyor` ise değiştiren tek bir `UPDATE ... WHERE durum = 'muayene_bekliyor'` sorgusuyla yapılır. İki doktor aynı anda çağırırsa ikincisinin güncellemesi etkisiz kalır ve sıradaki hastaya geçilir.
 - **Dış servise dayanıklılık:** E-posta gönderimi başarısız olsa bile bildirim `gonderilemedi` olarak kaydedilir, işlem devam eder.
 - **Tek adres:** Derlenmiş React arayüzü de FastAPI tarafından sunulur. Arayüz, API ve dokümantasyon aynı adrestedir (`:8000`).
@@ -176,8 +179,9 @@ curl -s -X POST localhost:8000/api/triyaj/onizleme \
 | `401` | Token yok, geçersiz veya süresi dolmuş; hatalı şifre | `"Bu işlem için giriş yapmalısınız."` |
 | `403` | Rol yetkisiz; pasif hesap; başka doktorun hastası | `"Bu işlem için yetkiniz yok. İzin verilen rol: Doktor."` |
 | `404` | Hasta yok; bekleyen hasta yok | `"Muayene bekleyen hasta yok."` |
-| `409` | Geçersiz durum geçişi; aktif muayene varken çağırma; aynı kullanıcı adı | `"'Taburcu' durumundaki hastaya 'Yeniden triyaj' işlemi uygulanamaz."` |
+| `409` | Geçersiz durum geçişi; aktif muayene varken çağırma; aynı hastaya eşzamanlı ikinci işlem; aynı kullanıcı adı; kendini veya aktif hastası olan doktoru pasifleştirme | `"'Taburcu' durumundaki hastaya 'Yeniden triyaj' işlemi uygulanamaz."` |
 | `422` | Giriş doğrulama hatası | `"Nabız 0–300 arasında olmalıdır."` |
+| `500` | Beklenmeyen sunucu hatası (iç ayrıntı gösterilmez) | `"Sunucuda beklenmeyen bir hata oluştu."` |
 
 422 yanıtlarında ayrıca alan bazında bir liste döner:
 

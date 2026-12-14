@@ -55,11 +55,11 @@ const tarihSaatBicimi = new Intl.DateTimeFormat("tr-TR", {
 export const saat = (iso) => (iso ? saatBicimi.format(new Date(iso)) : "—");
 export const tarihSaat = (iso) => (iso ? tarihSaatBicimi.format(new Date(iso)) : "—");
 
-/** Form değerini sayıya çevirir; virgüllü ondalığı da kabul eder. Boşsa null. */
+/** Form değerini sayıya çevirir; virgüllü ondalığı da kabul eder. Boşsa undefined (alan gönderilmez → "zorunludur"). */
 export function sayiyaCevir(deger) {
-  if (deger === "" || deger === null || deger === undefined) return null;
+  if (deger === "" || deger === null || deger === undefined) return undefined;
   const metin = String(deger).trim().replace(",", ".");
-  if (metin === "") return null;
+  if (metin === "") return undefined;
   const sayi = Number(metin);
   return Number.isFinite(sayi) ? sayi : metin; // geçersizse metni gönder, backend reddetsin
 }
