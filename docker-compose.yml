@@ -25,7 +25,6 @@ services:
     container_name: acil-triyaj-mailpit
     ports:
       - "8025:8025"   # web arayüzü
-      - "1025:1025"   # SMTP
     restart: unless-stopped
 
 volumes:
