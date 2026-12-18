@@ -277,6 +277,7 @@ docker compose start uygulama
 
 | Belge | İçerik |
 |---|---|
+| 📑 [Analiz Raporu (PDF)](docs/Analiz%20Raporu.pdf) | Test esası: gereksinim analizi, kural ve geçiş tabloları, sistem tasarımı, gereksinim–test tekniği eşleştirmesi |
 | 📄 [Gereksinimler](docs/GEREKSINIMLER.md) | 39 numaralı gereksinim (G-01 … G-39), karar ve durum geçiş tabloları, kapsam dışı maddeler |
 | 🏗️ [Mimari ve API](docs/MIMARI.md) | Katmanlar, veri modeli, bütün uç noktalar, hata kodları |
 | 🧪 [Testler](docs/TESTLER.md) | Test teknikleri, gereksinim eşlemesi, performans ölçümleri |
